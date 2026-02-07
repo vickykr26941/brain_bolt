@@ -1,0 +1,73 @@
+"""Leaderboard repository - DB as source of truth for consistency with metrics."""
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.db_models import LeaderboardScore, LeaderboardStreak
+
+
+class LeaderboardRepo:
+    def __init__(self, db: AsyncSession):
+        self.db = db
+
+    async def upsert_score(self, user_id: str, total_score: float) -> None:
+        stmt = select(LeaderboardScore).where(LeaderboardScore.user_id == user_id)
+        result = await self.db.execute(stmt)
+        row = result.scalar_one_or_none()
+        if row:
+            row.total_score = total_score
+        else:
+            self.db.add(LeaderboardScore(user_id=user_id, total_score=total_score))
+        await self.db.flush()
+
+    async def upsert_streak(self, user_id: str, max_streak: int) -> None:
+        stmt = select(LeaderboardStreak).where(LeaderboardStreak.user_id == user_id)
+        result = await self.db.execute(stmt)
+        row = result.scalar_one_or_none()
+        if row:
+            if max_streak > row.max_streak:
+                row.max_streak = max_streak
+        else:
+            self.db.add(LeaderboardStreak(user_id=user_id, max_streak=max_streak))
+        await self.db.flush()
+
+    async def get_top_scores(self, limit: int) -> list[tuple[str, float]]:
+        """Returns [(user_id, total_score), ...] ordered by score desc."""
+        result = await self.db.execute(
+            select(LeaderboardScore.user_id, LeaderboardScore.total_score)
+            .order_by(LeaderboardScore.total_score.desc())
+            .limit(limit)
+        )
+        return [(r[0], float(r[1])) for r in result.all()]
+
+    async def get_top_streaks(self, limit: int) -> list[tuple[str, int]]:
+        """Returns [(user_id, max_streak), ...] ordered by streak desc."""
+        result = await self.db.execute(
+            select(LeaderboardStreak.user_id, LeaderboardStreak.max_streak)
+            .order_by(LeaderboardStreak.max_streak.desc())
+            .limit(limit)
+        )
+        return [(r[0], r[1]) for r in result.all()]
+
+    async def get_user_score_rank(self, user_id: str) -> int | None:
+        """1-based rank by total_score (higher = better)."""
+        result = await self.db.execute(
+            select(LeaderboardScore.user_id)
+            .order_by(LeaderboardScore.total_score.desc())
+        )
+        rows = result.scalars().all()
+        for idx, uid in enumerate(rows, 1):
+            if uid == user_id:
+                return idx
+        return None
+
+    async def get_user_streak_rank(self, user_id: str) -> int | None:
+        """1-based rank by max_streak (higher = better)."""
+        result = await self.db.execute(
+            select(LeaderboardStreak.user_id)
+            .order_by(LeaderboardStreak.max_streak.desc())
+        )
+        rows = result.scalars().all()
+        for idx, uid in enumerate(rows, 1):
+            if uid == user_id:
+                return idx
+        return None

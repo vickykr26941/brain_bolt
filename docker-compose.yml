@@ -1,0 +1,62 @@
+services:
+  client:
+    build: .
+    entrypoint: []
+    command: python -m client.examples.programmatic_example
+    environment:
+      API_URL: http://app:8000
+    depends_on:
+      app:
+        condition: service_healthy
+    profiles:
+      - client
+
+  app:
+    build: .
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    ports:
+      - "8000:8000"
+      - "8080:8080"
+    environment:
+      DATABASE_URL: mysql+aiomysql://brainbolt:brainbolt@mysql:3306/brainbolt
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-in-production}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: unless-stopped
+
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: brainbolt
+      MYSQL_USER: brainbolt
+      MYSQL_PASSWORD: brainbolt
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+volumes:
+  mysql_data:
+  redis_data:
