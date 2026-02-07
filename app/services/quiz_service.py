@@ -44,6 +44,7 @@ class QuizService:
     async def get_next_question(
         self, user_id: str, session_id: str | None = None
     ) -> dict:
+
         redis = await get_redis()
         state = await self.user_state_repo.get_or_create(user_id)
 

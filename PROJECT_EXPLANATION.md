@@ -382,3 +382,13 @@ docker-compose up -d
 ```
 
 Postman collection: `postman/BrainBolt_API.postman_collection.json`
+
+
+<!-- run mysql -->
+# Connect to MySQL as the brainbolt user
+docker-compose exec mysql mysql -u brainbolt -pbrainbolt brainbolt
+docker-compose exec mysql mysql -u root -proot brainbolt
+
+
+<!-- run app inside docker on another port -->
+uvicorn app.main:app --host 0.0.0.0 --port 8080
