@@ -15,6 +15,17 @@ class AnswerRepo:
         )
         return result.scalar_one_or_none()
 
+    async def get_by_user_and_question(
+        self, user_id: str, question_id: str
+    ) -> AnswerLog | None:
+        """Check if user has already answered this question."""
+        result = await self.db.execute(
+            select(AnswerLog).where(
+                AnswerLog.user_id == user_id, AnswerLog.question_id == question_id
+            )
+        )
+        return result.scalar_one_or_none()
+
     async def create(
         self,
         user_id: str,

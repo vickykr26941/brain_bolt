@@ -17,10 +17,11 @@ class LeaderboardService:
     ) -> dict:
         entries_rows = await self.leaderboard_repo.get_top_scores(limit)
         result = []
-        for idx, (uid, score) in enumerate(entries_rows, 1):
+        for idx, (uid, score, max_streak) in enumerate(entries_rows, 1):
             result.append({
                 "user_id": uid,
                 "total_score": score,
+                "max_streak": max_streak,
                 "rank": idx,
             })
         user_rank = await self.leaderboard_repo.get_user_score_rank(user_id) if user_id else None
@@ -31,9 +32,10 @@ class LeaderboardService:
     ) -> dict:
         entries_rows = await self.leaderboard_repo.get_top_streaks(limit)
         result = []
-        for idx, (uid, streak) in enumerate(entries_rows, 1):
+        for idx, (uid, streak, total_score) in enumerate(entries_rows, 1):
             result.append({
                 "user_id": uid,
+                "total_score": total_score,
                 "max_streak": streak,
                 "rank": idx,
             })

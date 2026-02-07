@@ -103,24 +103,32 @@ class QuizService:
         answer_idempotency_key: str,
     ) -> dict:
         redis = await get_redis()
-        idem_key = idempotency_key(answer_idempotency_key)
 
-        # idempotency: check if we already processed this
-        existing = await self.answer_repo.get_by_idempotency_key(answer_idempotency_key)
-        if existing:
+        # idempotency: if same request retried, return cached result
+        existing_by_key = await self.answer_repo.get_by_idempotency_key(
+            answer_idempotency_key
+        )
+        if existing_by_key:
             state = await self.user_state_repo.get_by_user_id(user_id)
             rank_score = await self._get_user_rank(user_id, LEADERBOARD_SCORE_KEY)
             rank_streak = await self._get_user_rank(user_id, LEADERBOARD_STREAK_KEY)
             return {
-                "correct": existing.correct,
+                "correct": existing_by_key.correct,
                 "new_difficulty": state.current_difficulty if state else 1,
                 "new_streak": state.streak if state else 0,
-                "score_delta": float(existing.score_delta),
+                "score_delta": float(existing_by_key.score_delta),
                 "total_score": float(state.total_score) if state else 0,
                 "state_version": state.state_version if state else 0,
                 "leaderboard_rank_score": rank_score,
                 "leaderboard_rank_streak": rank_streak,
             }
+
+        # already answered: user trying to answer same question again (different key)
+        existing_by_question = await self.answer_repo.get_by_user_and_question(
+            user_id, question_id
+        )
+        if existing_by_question:
+            raise ValueError("Question already answered")
 
         # state version check
         state = await self.user_state_repo.get_or_create(user_id)

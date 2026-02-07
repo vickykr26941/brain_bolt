@@ -20,7 +20,12 @@ async def get_score_leaderboard(
     """Get top users by total score. Includes authenticated user's rank."""
     result = await leaderboard_service.get_score_leaderboard(limit=limit, user_id=user_id)
     entries = [
-        LeaderboardEntry(user_id=e["user_id"], total_score=e["total_score"], rank=e["rank"])
+        LeaderboardEntry(
+            user_id=e["user_id"],
+            total_score=e["total_score"],
+            max_streak=e["max_streak"],
+            rank=e["rank"],
+        )
         for e in result["entries"]
     ]
     return LeaderboardResponse(entries=entries, user_rank=result["user_rank"])
@@ -35,7 +40,12 @@ async def get_streak_leaderboard(
     """Get top users by max streak. Includes authenticated user's rank."""
     result = await leaderboard_service.get_streak_leaderboard(limit=limit, user_id=user_id)
     entries = [
-        LeaderboardEntry(user_id=e["user_id"], max_streak=e["max_streak"], rank=e["rank"])
+        LeaderboardEntry(
+            user_id=e["user_id"],
+            total_score=e["total_score"],
+            max_streak=e["max_streak"],
+            rank=e["rank"],
+        )
         for e in result["entries"]
     ]
     return LeaderboardResponse(entries=entries, user_rank=result["user_rank"])

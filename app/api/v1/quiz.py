@@ -59,6 +59,11 @@ async def submit_answer(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=str(e),
             )
+        if "Question already answered" in str(e):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=str(e),
+            )
         if "Question not found" in str(e):
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
