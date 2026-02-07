@@ -31,7 +31,7 @@ class MetricsService:
             }
 
         # Accuracy and difficulty histogram from answer_log
-        recent = await self.answer_repo.get_recent_by_user(user_id, limit=10)
+        recent = await self.answer_repo.get_recent_by_user(user_id, limit=5)
         recent_performance = ["correct" if a.correct else "wrong" for a in recent]
 
         # Total and correct count
