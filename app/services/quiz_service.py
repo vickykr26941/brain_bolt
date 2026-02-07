@@ -172,8 +172,8 @@ class QuizService:
             state_version=new_version,
         )
 
-        # update leaderboards in DB
-        total_score = float(state.total_score) + score_delta
+        # update leaderboards in DB (state.total_score already includes score_delta from update_after_answer)
+        total_score = float(state.total_score)
         await self.leaderboard_repo.upsert_score(user_id, total_score)
         await self.leaderboard_repo.upsert_streak(user_id, new_max_streak)
 
